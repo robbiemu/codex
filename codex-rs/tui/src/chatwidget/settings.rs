@@ -83,6 +83,9 @@ impl ChatWidget {
                 self.update_collaboration_mode_indicator();
             }
         }
+        if feature == Feature::Orchestrations {
+            self.sync_orchestrate_command_enabled();
+        }
         if feature == Feature::MentionsV2 {
             self.sync_mentions_v2_enabled();
         }
@@ -284,6 +287,11 @@ impl ChatWidget {
     pub(super) fn sync_goal_command_enabled(&mut self) {
         self.bottom_pane
             .set_goal_command_enabled(self.config.features.enabled(Feature::Goals));
+    }
+
+    pub(super) fn sync_orchestrate_command_enabled(&mut self) {
+        self.bottom_pane
+            .set_orchestrate_command_enabled(self.config.features.enabled(Feature::Orchestrations));
     }
 
     pub(super) fn sync_mentions_v2_enabled(&mut self) {

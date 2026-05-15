@@ -597,6 +597,65 @@ async fn inline_slash_command_is_available_from_local_recall_after_dispatch() {
 }
 
 #[tokio::test]
+async fn orchestrate_slash_command_submits_coordinator_prompt() {
+    let (mut chat, _rx, mut op_rx) = make_chatwidget_manual(/*model_override*/ None).await;
+    chat.set_feature_enabled(Feature::Orchestrations, /*enabled*/ true);
+    chat.thread_id = Some(ThreadId::new());
+    let command = "/orchestrate finish this PR using docs and validation streams";
+
+    submit_composer_text(&mut chat, command);
+
+    match next_submit_op(&mut op_rx) {
+        Op::UserTurn { items, .. } => {
+            let [UserInput::Text { text, .. }] = items.as_slice() else {
+                panic!("expected one text input, got {items:?}");
+            };
+            assert!(text.contains("experimental `/orchestrate` coordinator"));
+            assert!(text.contains("finish this PR using docs and validation streams"));
+            assert!(text.contains(".codex/orchestrations"));
+            assert!(text.contains("child-agent work"));
+        }
+        other => panic!("expected orchestrate user turn, got {other:?}"),
+    }
+    assert_eq!(recall_latest_after_clearing(&mut chat), command);
+}
+
+#[tokio::test]
+async fn orchestrate_status_submits_read_only_status_prompt() {
+    let (mut chat, _rx, mut op_rx) = make_chatwidget_manual(/*model_override*/ None).await;
+    chat.set_feature_enabled(Feature::Orchestrations, /*enabled*/ true);
+    chat.thread_id = Some(ThreadId::new());
+
+    submit_composer_text(&mut chat, "/orchestrate status");
+
+    match next_submit_op(&mut op_rx) {
+        Op::UserTurn { items, .. } => {
+            let [UserInput::Text { text, .. }] = items.as_slice() else {
+                panic!("expected one text input, got {items:?}");
+            };
+            assert!(text.contains("Report the current orchestration status"));
+            assert!(text.contains("Do not edit code"));
+        }
+        other => panic!("expected orchestrate status user turn, got {other:?}"),
+    }
+}
+
+#[tokio::test]
+async fn orchestrate_slash_command_is_hidden_when_feature_disabled() {
+    let (mut chat, mut rx, mut op_rx) = make_chatwidget_manual(/*model_override*/ None).await;
+
+    submit_composer_text(&mut chat, "/orchestrate finish this PR");
+
+    let rendered = drain_insert_history(&mut rx)
+        .iter()
+        .map(|lines| lines_to_single_string(lines))
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(rendered.contains("Unrecognized command '/orchestrate'"));
+    assert_no_submit_op(&mut op_rx);
+}
+
+#[tokio::test]
 async fn goal_slash_command_emits_set_goal_event() {
     let (mut chat, mut rx, mut op_rx) = make_chatwidget_manual(/*model_override*/ None).await;
     chat.set_feature_enabled(Feature::Goals, /*enabled*/ true);
