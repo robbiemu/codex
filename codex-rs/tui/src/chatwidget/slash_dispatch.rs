@@ -238,6 +238,15 @@ impl ChatWidget {
                     );
                 }
             }
+            SlashCommand::Orchestrate => {
+                if !self.config.features.enabled(Feature::Orchestrations) {
+                    return;
+                }
+                self.add_info_message(
+                    super::orchestrate::ORCHESTRATE_USAGE.to_string(),
+                    Some(super::orchestrate::ORCHESTRATE_USAGE_HINT.to_string()),
+                );
+            }
             SlashCommand::Side => {
                 self.request_empty_side_conversation();
             }
@@ -744,6 +753,25 @@ impl ChatWidget {
                     self.bottom_pane.drain_pending_submission_state();
                 }
             }
+            SlashCommand::Orchestrate if !trimmed.is_empty() => {
+                if !self.config.features.enabled(Feature::Orchestrations) {
+                    return;
+                }
+                let user_message = self.prepared_inline_user_message(
+                    args,
+                    text_elements,
+                    local_images,
+                    remote_image_urls,
+                    mention_bindings,
+                    source,
+                );
+                self.submit_orchestrate_command(
+                    user_message.text,
+                    user_message.local_images,
+                    user_message.remote_image_urls,
+                    user_message.mention_bindings,
+                );
+            }
             SlashCommand::Side if !trimmed.is_empty() => {
                 let Some(parent_thread_id) = self.thread_id else {
                     self.add_error_message(
@@ -910,6 +938,7 @@ impl ChatWidget {
             connectors_enabled: self.connectors_enabled(),
             plugins_command_enabled: self.config.features.enabled(Feature::Plugins),
             goal_command_enabled: self.config.features.enabled(Feature::Goals),
+            orchestrate_command_enabled: self.config.features.enabled(Feature::Orchestrations),
             service_tier_commands_enabled: self.fast_mode_enabled(),
             personality_command_enabled: self.config.features.enabled(Feature::Personality),
             realtime_conversation_enabled: self.realtime_conversation_enabled(),
@@ -955,6 +984,7 @@ impl ChatWidget {
             | SlashCommand::Personality
             | SlashCommand::Plan
             | SlashCommand::Goal
+            | SlashCommand::Orchestrate
             | SlashCommand::Side
             | SlashCommand::Keymap
             | SlashCommand::Agent

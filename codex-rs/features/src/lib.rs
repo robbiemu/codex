@@ -209,6 +209,8 @@ pub enum Feature {
     GuardianApproval,
     /// Enable persisted thread goals and automatic goal continuation.
     Goals,
+    /// Enable experimental project orchestration slash command.
+    Orchestrations,
     /// Enable collaboration modes (Plan, Default).
     /// Kept for config backward compatibility; behavior is always collaboration-modes-enabled.
     CollaborationModes,
@@ -1072,6 +1074,16 @@ pub const FEATURES: &[FeatureSpec] = &[
         stage: Stage::Experimental {
             name: "Goals",
             menu_description: "Set a persistent goal Codex can continue over time",
+            announcement: "",
+        },
+        default_enabled: false,
+    },
+    FeatureSpec {
+        id: Feature::Orchestrations,
+        key: "orchestrations",
+        stage: Stage::Experimental {
+            name: "Orchestrations",
+            menu_description: "Coordinate project work across planned streams and review gates",
             announcement: "",
         },
         default_enabled: false,

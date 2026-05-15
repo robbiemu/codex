@@ -367,6 +367,7 @@ use self::plan_implementation::PLAN_IMPLEMENTATION_TITLE;
 mod model_popups;
 mod notifications;
 use self::notifications::Notification;
+mod orchestrate;
 mod permission_popups;
 mod protocol;
 mod protocol_requests;
